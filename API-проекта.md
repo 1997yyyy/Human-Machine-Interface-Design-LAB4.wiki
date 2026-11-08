@@ -111,8 +111,9 @@
 
 Контракт проверен не только валидатором, но и запущенным Mock-сервером
 (Prism 5, поднимается из того же `api/openapi.yaml`). Прогон из восьми сценариев
-проходит полностью, протокол запросов и ответов — `api/mock/transcript.md`,
-инструкция — `api/mock/README.md`.
+проходит полностью. Протокол запросов и ответов —
+[api/mock/transcript.md](https://1997yyyy.github.io/Human-Machine-Interface-Design-LAB4/api/mock/transcript.html), инструкция запуска —
+[api/mock/README.md](https://github.com/1997yyyy/Human-Machine-Interface-Design-LAB4/blob/main/api/mock/README.md).
 
 | Сценарий | Код | Тело |
 |---|---|---|
@@ -127,10 +128,34 @@
 
 Конкретный ответ выбирается заголовком `Prefer: code=<код>`, поэтому проверка
 воспроизводима: один и тот же запрос всегда даёт один и тот же код и тело.
-Готовые запросы лежат в `api/mock/campus-events.postman_collection.json` —
+Готовые запросы лежат в
+[campus-events.postman_collection.json](https://github.com/1997yyyy/Human-Machine-Interface-Design-LAB4/blob/main/api/mock/campus-events.postman_collection.json) —
 коллекция импортируется и в Bruno, и в Postman.
 
 Побочный результат прогона: Mock-сервер показал, что общий компонент `Validation`
 возвращал пример «комментарий короче 10 символов» для всех пятнадцати операций,
 включая создание мероприятия. Пример вынесен в решение модерации, а общий
 компонент теперь отдаёт `VALIDATION_FAILED` с полем `title`.
+
+### Проверка контракта в Bruno
+
+Коллекция `api/mock/campus-events.postman_collection.json` импортирована в Bruno,
+переменная окружения `baseUrl` указывает на запущенный Mock-сервер. Ниже — три
+запроса, подтверждающие, что контракт отдаёт не только успешный ответ.
+
+**Создание мероприятия — `201 Created`.** `POST /events` с телом `hackathon` из
+`api/examples/`: возвращается карточка черновика с идентификаторами сессий.
+
+![Bruno: POST /events — 201 Created](https://1997yyyy.github.io/Human-Machine-Interface-Design-LAB4/assets/mock/bruno-201-created.png)
+
+**Запись при заполненной сессии — `409 Conflict`.** Заголовок `Prefer: code=409`
+фиксирует нужный ответ; тело ошибки содержит машинный код `NO_SEATS`, по которому
+интерфейс показывает кнопку «Встать в лист ожидания», а не текст ошибки.
+
+![Bruno: POST /sessions/{id}/registrations — 409 NO_SEATS](https://1997yyyy.github.io/Human-Machine-Interface-Design-LAB4/assets/mock/bruno-409-no-seats.png)
+
+**Очередь модерации чужой организации — `403 Forbidden`.** Токен валиден, но
+объект принадлежит другому организатору: `NOT_OWNER`, поля `field` нет, есть
+`traceId` для поиска в журнале.
+
+![Bruno: GET /moderation/requests — 403 NOT_OWNER](https://1997yyyy.github.io/Human-Machine-Interface-Design-LAB4/assets/mock/bruno-403-not-owner.png)
